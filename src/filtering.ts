@@ -112,7 +112,6 @@ export interface SettlementSearchResult {
   matchSource: MatchSource | null
   matchingMentions: Mention[]
   bestMention: Mention | null
-  excerpt: string | null
   rank: number
   matchScore: number
 }
@@ -193,42 +192,14 @@ export const deriveSettlementNameSuggestions = (
     || a.settlement.canonical_name.localeCompare(b.settlement.canonical_name))
 }
 
-export const createPassageExcerpt = (text: string, terms: string[], maxCharacters = 220) => {
-  const points = Array.from(text.trim())
-  if (points.length <= maxCharacters) return points.join('')
-
-  let originalOffset = 0
-  const normalizedParts: string[] = []
-  const originalOffsets: number[] = []
-  Array.from(text).forEach((point) => {
-    const normalizedPoint = normalize(point)
-    normalizedParts.push(normalizedPoint)
-    originalOffsets.push(...Array.from({ length: normalizedPoint.length }, () => originalOffset))
-    originalOffset += point.length
-  })
-  const normalized = normalizedParts.join('')
-  const utf16MatchIndex = terms
-    .map((term) => normalized.indexOf(term))
-    .filter((index) => index >= 0)
-    .sort((a, b) => a - b)[0] ?? 0
-  const matchIndex = Array.from(text.slice(0, originalOffsets[utf16MatchIndex] ?? 0)).length
-  let start = Math.max(0, matchIndex - Math.floor(maxCharacters * 0.38))
-  let end = Math.min(points.length, start + maxCharacters)
-
-  while (start > 0 && !/\s/u.test(points[start - 1])) start += 1
-  while (end < points.length && !/\s/u.test(points[end])) end -= 1
-  if (end <= start) {
-    start = Math.max(0, matchIndex - Math.floor(maxCharacters / 2))
-    end = Math.min(points.length, start + maxCharacters)
-  }
-  return `${start > 0 ? '…' : ''}${points.slice(start, end).join('').trim()}${end < points.length ? '…' : ''}`
-}
+export const excerptContainsQuery = (mention: Mention, query: string) =>
+  containsTerms(mention.excerpt, searchTerms(query))
 
 export const deriveSearchResult = (settlement: NormalizedSettlement, rawQuery: string): SettlementSearchResult | null => {
   const query = normalize(rawQuery.trim())
   const terms = searchTerms(rawQuery)
   if (!terms.length) {
-    return { settlement, matchSource: null, matchingMentions: [], bestMention: null, excerpt: null, rank: 10, matchScore: 0 }
+    return { settlement, matchSource: null, matchingMentions: [], bestMention: null, rank: 10, matchScore: 0 }
   }
 
   const name = normalize(settlement.canonical_name)
@@ -237,8 +208,8 @@ export const deriveSearchResult = (settlement: NormalizedSettlement, rawQuery: s
   const sectionText = settlement.sections.join(' ')
   const description = settlement.wikidata_description
   const matchingMentions = settlement.mentions
-    .filter((mention) => containsTerms(mention.complete_paragraph_text, terms))
-    .sort((a, b) => termScore(b.complete_paragraph_text, terms) - termScore(a.complete_paragraph_text, terms)
+    .filter((mention) => containsTerms(mention.searchTokens, terms))
+    .sort((a, b) => termScore(b.searchTokens, terms) - termScore(a.searchTokens, terms)
       || a.source_line_start - b.source_line_start)
   const bestMention = matchingMentions[0] ?? null
 
@@ -252,7 +223,7 @@ export const deriveSearchResult = (settlement: NormalizedSettlement, rawQuery: s
   else if (containsTerms(type, terms)) { matchSource = 'type'; rank = 4; sourceText = type }
   else if (containsTerms(sectionText, terms)) { matchSource = 'section'; rank = 4; sourceText = sectionText }
   else if (containsTerms(description, terms)) { matchSource = 'description'; rank = 5; sourceText = description }
-  else if (bestMention) { matchSource = 'passage'; rank = 6; sourceText = bestMention.complete_paragraph_text }
+  else if (bestMention) { matchSource = 'passage'; rank = 6; sourceText = bestMention.searchTokens }
   else return null
 
   return {
@@ -260,7 +231,6 @@ export const deriveSearchResult = (settlement: NormalizedSettlement, rawQuery: s
     matchSource,
     matchingMentions,
     bestMention,
-    excerpt: bestMention ? createPassageExcerpt(bestMention.complete_paragraph_text, terms) : null,
     rank,
     matchScore: termScore(sourceText, terms),
   }

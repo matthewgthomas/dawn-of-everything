@@ -21,14 +21,14 @@ export default function AboutPanel({ onClose, onExploreSettlement, onBrowseChapt
         <button className="icon-button" onClick={onClose} aria-label="Close about panel"><X /></button>
       </div>
       <div className="about-content">
-        <p className="about-lede">Explore the places in <BookTitleLink /> by David Graeber and David Wengrow, then read the passages that connect each settlement to the book’s argument.</p>
+        <p className="about-lede">Explore the places in <BookTitleLink /> by David Graeber and David Wengrow, then read direct quotes alongside summaries of the full paragraphs.</p>
         <div className="about-stats">
           <div><strong>{dataset.settlements.length}</strong><span>canonical settlements</span></div>
-          <div><strong>{dataset.mentions.length}</strong><span>paragraph passages</span></div>
+          <div><strong>{dataset.mentions.length}</strong><span>book mentions</span></div>
           <div><strong>{dataset.references.length}</strong><span>linked references</span></div>
         </div>
 
-        <section className="about-start"><h3>Start exploring</h3><p>Search the full book text, browse a chapter, compare places, or trace occupation through time.</p>
+        <section className="about-start"><h3>Start exploring</h3><p>Search the indexed passages, browse a chapter, compare places, or trace occupation through time.</p>
           <div className="about-start-actions">
             {onExploreSettlement && <button onClick={onExploreSettlement}><MapPin /> Explore Teotihuacan</button>}
             {onBrowseChapter && <button onClick={onBrowseChapter}><BookOpen /> Browse Chapter 8</button>}
@@ -48,11 +48,10 @@ export default function AboutPanel({ onClose, onExploreSettlement, onBrowseChapt
         </section>
 
         <section><h3>What is included?</h3><p>Real, named places where people lived together: cities, towns, villages, inhabited archaeological sites, seasonal aggregation sites, cave habitations, forts, and historically attested capitals. Broad regions, countries, and unnamed settlements are excluded.</p></section>
-        <section><h3>Method and caveats</h3><p>The catalogue is curated at paragraph level across the substantive text and notes. Every included mention retains its complete source paragraph, even when that paragraph also names a place outside the curated set. Occupation dates summarise known periods of habitation rather than claiming continuous occupation, and may not be dates stated in the associated passage.</p><p>Settlement-area observations are a separate source-backed research synthesis. They retain period-specific estimates, uncertainty, measurement basis, and explicit unknown findings. Comparisons with landmarks, islands and festival grounds are orientation aids; each reference identifies the land area being compared and links to its source.</p><p>Coordinates are representative points, not settlement boundaries. Four records remain deliberately unlocated because the evidence does not support a unique physical point.</p></section>
+        <section><h3>Method and caveats</h3><p>The catalogue is curated at paragraph level across the substantive text and notes. Search covers the complete paragraphs. Direct quotes include sentences that name a place and up to five words from each adjacent sentence in the same paragraph. Ellipses mark omitted text. The atlas provides a separate summary of the whole paragraph. Search terms may fall outside the quote. Occupation dates summarise known periods of habitation rather than claiming continuous occupation, and may not be dates stated in the associated passage.</p><p>Settlement-area observations are a separate source-backed research synthesis. They retain period-specific estimates, uncertainty, measurement basis, and explicit unknown findings. Comparisons with landmarks, islands and festival grounds are orientation aids; each reference identifies the land area being compared and links to its source.</p><p>Coordinates are representative points, not settlement boundaries. Four records remain deliberately unlocated because the evidence does not support a unique physical point.</p></section>
         <div className="about-links">
           <a href="https://github.com/matthewgthomas/dawn-of-everything/blob/main/data/README.md" target="_blank" rel="noreferrer">Read the data methodology <ArrowUpRight /></a>
           <a href="https://github.com/matthewgthomas/dawn-of-everything/blob/main/data/research/settlement_areas.csv" target="_blank" rel="noreferrer">View settlement areas <ArrowUpRight /></a>
-          <a href="https://github.com/matthewgthomas/dawn-of-everything/blob/main/data/derived/dataset.json" target="_blank" rel="noreferrer">View dataset.json <ArrowUpRight /></a>
         </div>
         <section className="legal-notice" aria-labelledby="rights-title">
           <h3 id="rights-title">Rights and independence</h3>

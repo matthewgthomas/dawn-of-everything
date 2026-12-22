@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, BookOpen, MapPinOff, Star, X } from 'lucide-react'
 import BookTitleLink from './BookTitleLink'
 import { formatAreaEstimate, getPeakAreaObservation, referenceByBibliographyKey, type Mention, type NormalizedSettlement } from './data'
-import HighlightedText from './HighlightedText'
+import { excerptContainsQuery } from './filtering'
+import BookPassage from './BookPassage'
 import SettlementLocationMap from './SettlementLocationMap'
 import { useDialogFocus } from './useDialogFocus'
 
@@ -120,7 +121,7 @@ export default function DetailDrawer({
   const located = settlement.latitudeNumber !== null && settlement.longitudeNumber !== null
   const featuredMention = useMemo(() => [...settlement.mentions]
     .filter(isSubstantive)
-    .sort((a, b) => Number(b.complete_paragraph_text.length > 120) - Number(a.complete_paragraph_text.length > 120) || a.source_line_start - b.source_line_start)[0]
+    .sort((a, b) => Number(b.paragraphLength > 120) - Number(a.paragraphLength > 120) || a.source_line_start - b.source_line_start)[0]
     ?? settlement.mentions[0], [settlement.mentions])
   const references = useMemo(() => {
     const entries = new Map<string, BibliographyItem>()
@@ -187,8 +188,8 @@ export default function DetailDrawer({
 
             {featuredMention && (
               <article className="featured-passage">
-                <div><BookOpen aria-hidden="true" /><span>Featured passage</span><small>{featuredMention.section}</small></div>
-                <p><HighlightedText text={featuredMention.complete_paragraph_text} query={query} /></p>
+                <div><BookOpen aria-hidden="true" /><span>From the book</span><small>{featuredMention.section}</small></div>
+                <BookPassage mention={featuredMention} query={query} />
               </article>
             )}
 
@@ -291,7 +292,7 @@ export default function DetailDrawer({
 
         {view === 'passages' && (
           <section className="detail-view passages-section" aria-labelledby="passages-title">
-            <div className="detail-section-title"><h3 id="passages-title">Passages from the book</h3><span>{visibleMentions.length} paragraphs</span></div>
+            <div className="detail-section-title"><h3 id="passages-title">Excerpts from the book</h3><span>{visibleMentions.length} paragraphs</span></div>
             {matchingIds.size > 0 && <p className="matching-passages-summary" role="status"><strong>{matchingIds.size} matching passage{matchingIds.size === 1 ? '' : 's'}</strong> shown first within the matching sections.</p>}
             {mentionGroups.map(([section, mentions]) => {
               const matchesInGroup = mentions.filter((mention) => matchingIds.has(mention.mention_id)).length
@@ -302,12 +303,12 @@ export default function DetailDrawer({
                   <div className="mention-group-content">
                     {mentions.map((mention) => (
                       <article className={matchingIds.has(mention.mention_id) ? 'mention-card is-match' : 'mention-card'} id={`mention-${mention.mention_id}`} tabIndex={-1} key={mention.mention_id}>
-                        {matchingIds.has(mention.mention_id) && <span className="match-label">Search match</span>}
-                        <p><HighlightedText text={mention.complete_paragraph_text} query={query} /></p>
-                        {(mention.full_bibliography_entries || (!showingNoteMentions && mention.book_note_texts)) && (
+                        {matchingIds.has(mention.mention_id) && <span className="match-label">{excerptContainsQuery(mention, query) ? 'Search match' : 'Match beyond excerpt'}</span>}
+                        <BookPassage mention={mention} query={query} />
+                        {(mention.full_bibliography_entries || (!showingNoteMentions && mention.book_note_ids)) && (
                           <details>
                             <summary>{showingNoteMentions ? 'Bibliography' : 'Notes & bibliography'}</summary>
-                            {!showingNoteMentions && mention.book_note_texts && <div><b>Book notes</b>{splitDelimitedItems(mention.book_note_texts).map((note, index) => <p key={`${index}:${note}`}>{note}</p>)}</div>}
+                            {!showingNoteMentions && mention.book_note_ids && <div><b>Book notes</b>{splitDelimitedItems(mention.book_note_ids).map((note) => <p key={note}>{note.replace(/^ch(\d+)-n(\d+)$/, 'Chapter $1, note $2')}</p>)}</div>}
                             {mention.full_bibliography_entries && <div><b>Bibliography</b>{getMentionBibliography(mention).map((reference) => <BibliographyEntry item={reference} key={reference.key} />)}</div>}
                           </details>
                         )}

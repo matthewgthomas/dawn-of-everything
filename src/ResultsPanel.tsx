@@ -1,6 +1,6 @@
 import { Search, Star } from 'lucide-react'
-import HighlightedText from './HighlightedText'
-import { normalizeSearchText, searchTerms, type SettlementSearchResult } from './filtering'
+import BookPassage from './BookPassage'
+import { excerptContainsQuery, normalizeSearchText, searchTerms, type SettlementSearchResult } from './filtering'
 
 interface ResultsContentProps {
   results: SettlementSearchResult[]
@@ -28,7 +28,10 @@ const passageExplanation = (result: SettlementSearchResult) => {
 }
 
 const matchExplanation = (result: SettlementSearchResult, query: string) => {
-  if (result.matchSource === 'passage') return passageExplanation(result)
+  if (result.matchSource === 'passage') {
+    const beyond = result.bestMention && !excerptContainsQuery(result.bestMention, query)
+    return passageExplanation(result) + (beyond ? ' · Match beyond excerpt' : '')
+  }
   if (result.matchSource === 'name') return 'Name match'
   if (result.matchSource === 'alias') return 'Alias match'
   if (result.matchSource === 'type') return 'Place type match'
@@ -66,8 +69,8 @@ export function ResultsContent({ results, query, selectedId, compareIds, onSelec
                 <span className="result-card-top"><strong>{settlement.canonical_name}</strong>{!searching && <span aria-label={`${settlement.mention_paragraph_count} mentions`}>{settlement.mention_paragraph_count}</span>}</span>
                 <span className="result-card-type">{settlement.settlement_type} · {settlement.occupation_interval_display}</span>
                 {searching && <span className="match-explanation">{matchExplanation(result, query)}</span>}
-                {searching && result.matchSource === 'passage' && result.excerpt && (
-                  <span className="result-excerpt"><HighlightedText text={result.excerpt} query={query} /></span>
+                {searching && result.matchSource === 'passage' && result.bestMention && (
+                  <BookPassage mention={result.bestMention} query={query} />
                 )}
                 {searching && <span className="result-mentions">{settlement.mention_paragraph_count} total book mention{settlement.mention_paragraph_count === 1 ? '' : 's'}</span>}
                 {settlement.latitudeNumber === null && <span className="unlocated-tag">Location unresolved</span>}

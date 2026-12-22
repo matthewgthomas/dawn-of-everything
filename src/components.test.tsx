@@ -6,7 +6,8 @@ import CompareTray from './CompareTray'
 import DetailDrawer from './DetailDrawer'
 import FilterPanel from './FilterPanel'
 import App from './App'
-import { EMPTY_FILTERS } from './filtering'
+import { deriveSearchResult, EMPTY_FILTERS } from './filtering'
+import { ResultsContent } from './ResultsPanel'
 import { settlementByName, settlements } from './data'
 import SettlementAreaComparison from './SettlementAreaComparison'
 
@@ -325,12 +326,31 @@ describe('DetailDrawer', () => {
   it('keeps an unlocated settlement browseable with its chapter passages', async () => {
     const user = userEvent.setup()
     const aztlan = settlement('Aztlán')
-    render(<DetailDrawer settlement={aztlan} query="homeland" pinned={false} canPin onPin={() => undefined} onClose={() => undefined} />)
+    const query = 'Teotihuacan'
+    const result = deriveSearchResult(aztlan, query)!
+    const { excerpt, mention_id, paragraphSummary } = result.bestMention!
+    const checkPassage = () => {
+      expect(screen.getByText('Direct quote')).toBeVisible()
+      expect(screen.getByText(excerpt).tagName).toBe('Q')
+      expect(screen.getByText('Paragraph summary')).toBeVisible()
+      expect(screen.getByText(paragraphSummary).closest('q')).toBeNull()
+    }
+    const results = render(<ResultsContent results={[result]} query={query} selectedId={null} compareIds={[]}
+      onSelect={() => undefined} onPin={() => undefined} onReset={() => undefined} />)
+    expect(screen.getByText(/Match beyond excerpt/)).toBeInTheDocument()
+    checkPassage()
+    results.unmount()
+
+    render(<DetailDrawer settlement={aztlan} query={query} matchingMentionIds={[mention_id]} bestMentionId={mention_id}
+      pinned={false} canPin onPin={() => undefined} onClose={() => undefined} />)
+    checkPassage()
     expect(screen.getByRole('heading', { name: 'Aztlán' })).toBeInTheDocument()
     expect(screen.getByText('Location unresolved')).toBeInTheDocument()
     expect(screen.queryByRole('img', { name: /world map/i })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Passages \(1\)/ }))
-    expect(screen.getByText(/Passages from the book/)).toBeInTheDocument()
+    expect(screen.getByText(/Excerpts from the book/)).toBeInTheDocument()
+    expect(screen.getByText('Match beyond excerpt')).toBeInTheDocument()
+    checkPassage()
     expect(screen.getAllByText(/Chapter/).length).toBeGreaterThan(0)
   })
 
@@ -391,7 +411,7 @@ describe('DetailDrawer', () => {
     await waitFor(() => expect(document.getElementById(`mention-${visibleChapter.mention_id}`)).toHaveFocus())
   })
 
-  it('splits pipe-delimited book notes and bibliography citations into individual entries', async () => {
+  it('shows note locators alongside individual bibliography citations', async () => {
     const user = userEvent.setup()
     const anyang = settlement('Anyang (Yinxu)')
     const multiItemMention = anyang.mentions.find((mention) => mention.full_bibliography_entries.includes('Shaughnessy, Edward'))!
@@ -403,7 +423,9 @@ describe('DetailDrawer', () => {
     const passageDetails = screen.getByText('Notes & bibliography').closest('details')!
     const passageNotes = within(passageDetails).getByText('Book notes').parentElement!
     const passageReferences = within(passageDetails).getByText('Bibliography').parentElement!
-    expect(passageNotes.querySelectorAll('p')).toHaveLength(3)
+    expect(Array.from(passageNotes.querySelectorAll('p'), (p) => p.textContent)).toEqual(
+      ['Chapter 10, note 104', 'Chapter 10, note 105', 'Chapter 10, note 106'],
+    )
     expect(passageReferences.querySelectorAll('p')).toHaveLength(3)
     expect(passageDetails).not.toHaveTextContent('|')
     const passageLinks = within(passageReferences).getAllByRole('link')
@@ -472,7 +494,7 @@ describe('DetailDrawer', () => {
       ...anyang,
       mentions: [{
         ...sourceMention,
-        book_note_texts: '',
+        book_note_ids: '',
         bibliography_keys: 'Missing 2000',
         full_bibliography_entries: missingReferenceText,
       }],

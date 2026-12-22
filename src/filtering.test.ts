@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { formatDuration, formatYear, settlementByName, settlements } from './data'
 import {
   categoriesForType,
-  createPassageExcerpt,
+  excerptContainsQuery,
   deriveSettlementNameSuggestions,
   deriveSearchResult,
   deriveSearchResults,
@@ -85,19 +85,17 @@ describe('search ranking and filters', () => {
     expect(matchesFilters(aztlan, { ...EMPTY_FILTERS, startFrom: -10000, includeUnknownStart: false })).toBe(false)
   })
 
-  it('classifies passage-only searches and exposes a centered excerpt', () => {
+  it('finds terms outside the fixed excerpt without changing the excerpt', () => {
     const results = deriveSearchResults(settlements, { ...EMPTY_FILTERS, query: 'women' })
-    const passageResult = results.find((result) => result.matchSource === 'passage')
-    expect(passageResult?.bestMention).not.toBeNull()
-    expect(passageResult?.excerpt?.toLocaleLowerCase()).toContain('women')
-    expect(passageResult?.matchingMentions.length).toBeGreaterThan(0)
+    const result = results.find((entry) => entry.matchSource === 'passage'
+      && entry.bestMention && !excerptContainsQuery(entry.bestMention, 'women'))!
+    expect(result.bestMention?.searchTokens.toLowerCase()).toContain('women')
+    expect(result.bestMention?.excerpt.toLowerCase()).not.toContain('women')
+    expect(result.matchingMentions).toContain(result.bestMention)
   })
 
-  it('classifies aliases and preserves Unicode-safe excerpts', () => {
+  it('classifies aliases', () => {
     expect(deriveSearchResult(settlement('Uruk'), 'Warka')?.matchSource).toBe('alias')
-    const excerpt = createPassageExcerpt(`Beginning 😀 ${'long text '.repeat(30)}women gathered here ${'after '.repeat(30)}`, ['women'], 90)
-    expect(excerpt).toContain('women')
-    expect(excerpt).not.toContain('�')
   })
 
   it('ignores accents in names, suggestions, passages, and excerpts', () => {
@@ -110,7 +108,7 @@ describe('search ranking and filters', () => {
       settlement: { settlement_id: chavin.settlement_id },
       matchingAlias: null,
     })
-    expect(createPassageExcerpt(`${'earlier áccented text '.repeat(20)}Chavín appears here ${'later '.repeat(20)}`, ['chavin'], 90)).toContain('Chavín')
+    expect(excerptContainsQuery(result!.bestMention!, 'chavin')).toBe(true)
   })
 
   it('uses occupation overlap for era presets, including partial unknown intervals', () => {

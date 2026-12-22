@@ -405,23 +405,30 @@ kbd { padding: 3px 7px; border: 1px solid var(--line); background: #f4e5bd; colo
 .result-card-type { display: block; margin-top: 5px; color: var(--oxblood); font-size: 0.82rem; letter-spacing: 0.045em; text-transform: none; }
 .result-card.is-selected .result-card-type { color: inherit; }
 .match-explanation,
-.result-excerpt,
 .result-mentions { display: block; }
 .match-explanation { margin-top: 9px; color: var(--red); font-family: var(--font-ui); font-size: 0.88rem; font-weight: 700; }
-.result-excerpt {
-  margin-top: 6px;
-  overflow: hidden;
-  display: -webkit-box;
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-size: 1rem;
-  line-height: 1.38;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+.book-passage { display: block; text-align: left; overflow-wrap: anywhere; }
+.passage-label {
+  display: block;
+  margin-bottom: 5px;
+  font: 700 0.73rem/1.25 var(--font-ui);
+  color: var(--oxblood);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
+.book-passage q {
+  display: block;
+  font: 400 1.06rem/1.55 var(--font-body);
+  quotes: '“' '”' '‘' '’';
+}
+.book-passage q + .passage-label { margin-top: 12px; }
+.paragraph-summary { display: block; font: 400 0.93rem/1.45 var(--font-ui); }
+.result-card .book-passage { margin: 12px 0; }
+.result-card .book-passage q { font-size: 1rem; line-height: 1.4; }
+.result-card .paragraph-summary { font-size: 0.87rem; }
 .result-mentions { margin-top: 7px; color: var(--muted); font-size: 0.82rem; }
 .result-card.is-selected .match-explanation,
-.result-card.is-selected .result-excerpt,
+.result-card.is-selected .passage-label,
 .result-card.is-selected .result-mentions { color: inherit; }
 .result-pin {
   position: absolute;
@@ -1065,7 +1072,7 @@ kbd { padding: 3px 7px; border: 1px solid var(--line); background: #f4e5bd; colo
 .featured-passage > div { min-height: 38px; padding: 7px 12px; display: flex; align-items: center; gap: 7px; border-bottom: 1px solid var(--line); color: var(--red); font-family: var(--font-ui); font-weight: 700; }
 .featured-passage > div svg { width: 16px; }
 .featured-passage > div small { margin-left: auto; overflow: hidden; color: var(--muted); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.featured-passage > p { max-height: 170px; margin: 0; padding: 13px 15px; overflow: auto; font-size: 1.04rem; line-height: 1.55; }
+.featured-passage > .book-passage { padding: 13px 15px; }
 .area-summary-card { margin: 0 0 20px; padding: 14px; background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--red); }
 .area-summary-card .detail-section-title { margin-bottom: 8px; }
 .area-summary-card .detail-section-title span { font-size: 0.62rem; }
@@ -1145,7 +1152,6 @@ kbd { padding: 3px 7px; border: 1px solid var(--line); background: #f4e5bd; colo
 .mention-group > summary small { margin-top: 2px; color: var(--muted); font-weight: 500; }
 .mention-group-content { padding: 9px; }
 .mention-card { position: relative; padding: 17px; margin: 0 0 9px; background: #f6e6bb; border: 1px solid var(--line); }
-.mention-card > p { margin: 0; font-family: var(--font-body); font-size: 1.04rem; line-height: 1.62; }
 .mention-card.is-match { border: 2px solid var(--red); border-left-width: 6px; }
 .match-label { display: inline-block; margin-bottom: 8px; padding: 3px 6px; background: var(--red); color: var(--paper-light); font-family: var(--font-ui); font-size: 0.76rem; font-weight: 700; text-transform: uppercase; }
 mark { padding: 0 2px; background: var(--orange-bright); color: inherit; border-bottom: 2px solid var(--oxblood); }

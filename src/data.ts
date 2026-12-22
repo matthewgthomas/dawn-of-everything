@@ -1,5 +1,6 @@
 import { csvParse } from 'd3'
-import rawDataset from '../data/derived/dataset.json'
+import summaries from '../data/paragraph_summaries.json'
+import rawDataset from 'virtual:atlas-data'
 import rawSettlementAreas from '../data/research/settlement_areas.csv?raw'
 
 export interface Settlement {
@@ -40,9 +41,11 @@ export interface Mention {
   section: string
   section_kind: string
   chapter_number: number | string
-  complete_paragraph_text: string
+  excerpt: string
+  paragraphSummary: string
+  paragraphLength: number
+  searchTokens: string
   book_note_ids: string
-  book_note_texts: string
   bibliography_keys: string
   full_bibliography_entries: string
 }
@@ -108,10 +111,20 @@ export interface NormalizedSettlement extends Settlement {
   sections: string[]
   mentions: Mention[]
   areaObservations: AreaObservation[]
-  searchText: string
 }
 
-export const dataset = rawDataset as Dataset
+const summariesById: Record<string, string> = summaries
+const { vocabulary, wordIds, mentions, ...metadata } = rawDataset
+const tokensByParagraph = new Map(Object.entries(wordIds).map(([id, ids]) =>
+  [id, ids.map((index) => vocabulary[index]).join(' ')]))
+export const dataset: Dataset = {
+  ...metadata,
+  mentions: mentions.map((mention) => ({
+    ...mention,
+    paragraphSummary: summariesById[mention.paragraph_id],
+    searchTokens: tokensByParagraph.get(mention.paragraph_id)!,
+  })),
+}
 export const referenceByBibliographyKey = new Map(dataset.references.map((reference) => [reference.bibliography_key, reference]))
 
 const parseOptionalNumber = (value: string | undefined) => {
@@ -196,16 +209,6 @@ const parseNumber = (value: string) => (value === '' ? null : Number(value))
 export const settlements: NormalizedSettlement[] = dataset.settlements.map((settlement) => {
   const mentions = mentionsBySettlement.get(settlement.settlement_id) ?? []
   const sections = [...new Set(mentions.map((mention) => mention.section))]
-  const searchText = [
-    settlement.canonical_name,
-    settlement.aliases_in_book,
-    settlement.settlement_type,
-    settlement.wikidata_description,
-    sections.join(' '),
-    mentions.map((mention) => mention.complete_paragraph_text).join(' '),
-  ]
-    .join(' ')
-    .toLocaleLowerCase()
 
   return {
     ...settlement,
@@ -216,7 +219,6 @@ export const settlements: NormalizedSettlement[] = dataset.settlements.map((sett
     sections,
     mentions,
     areaObservations: areasBySettlement.get(settlement.settlement_id) ?? [],
-    searchText,
   }
 })
 

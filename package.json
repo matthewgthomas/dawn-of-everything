@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:map-geography": "node scripts/build_map_geography.mjs",
+    "measure:quotes": "node scripts/measure_quotations.mjs",
     "preview": "vite preview",
     "test": "vitest run"
   },
